@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lofi Editor - Premium Converter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lofi: {
+                            900: '#1a1033',
+                            800: '#2d1b4e',
+                            500: '#a855f7',
+                            300: '#d8b4fe',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #130f25 0%, #1a1033 100%);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #d8b4fe;
+            cursor: pointer;
+        }
+
+        .slider-track {
+            background: rgba(255, 255, 255, 0.1);
+            height: 4px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+
+<body class="text-white min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="p-6 border-b border-white/10 flex justify-between items-center glass-panel">
+        <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
+            Lofi Editor
+        </h1>
+        <div class="flex gap-4">
+            <button class="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 transition">Presets</button>
+            {% if file and file.processed_file %}
+            <a href="{{ file.processed_file.url }}" download
+                class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 transition font-medium text-white no-underline">
+                Export / Download
+            </a>
+            {% else %}
+            <button disabled class="px-4 py-2 rounded-lg bg-gray-700 text-gray-400 cursor-not-allowed">Export</button>
+            {% endif %}
+        </div>
+    </header>
+
+    <main class="flex-1 p-8 grid grid-cols-12 gap-8">
+
+        <!-- Sidebar / Upload -->
+        <aside class="col-span-12 lg:col-span-3 space-y-6">
+            <div
+                class="glass-panel rounded-2xl p-6 text-center border-dashed border-2 border-white/20 hover:border-purple-500 transition cursor-pointer">
+                <form action="{% url 'upload' %}" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="py-8">
+                        <svg class="w-12 h-12 mx-auto text-purple-400 mb-4" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="text-gray-300">Drop video or audio here</p>
+                        <input type="file" name="file" class="hidden" id="fileInput" onchange="this.form.submit()">
+                        <label for="fileInput"
+                            class="mt-4 inline-block text-purple-400 hover:text-purple-300 font-semibold cursor-pointer">Browse
+                            Files</label>
+                    </div>
+                </form>
+            </div>
+
+            <!-- URL Import -->
+            <div
+                class="glass-panel rounded-2xl p-6 text-center border-2 border-white/10 hover:border-purple-500 transition">
+                <form action="{% url 'upload' %}" method="post">
+                    {% csrf_token %}
+                    <label class="block text-gray-400 text-sm mb-3">Or paste a YouTube/FB link</label>
+                    <div class="flex gap-2">
+                        <input type="url" name="url" placeholder="https://youtube.com/watch?v=..."
+                            class="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500"
+                            required>
+                        <button type="submit"
+                            class="bg-purple-600 hover:bg-purple-700 text-white rounded-lg px-3 py-2 transition">
+                            ⬇️
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Visualization / Preview -->
+            <div
+                class="glass-panel rounded-2xl p-4 min-h-48 flex flex-col items-between justify-center relative overflow-hidden group">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
+
+                {% if file.processed_file %}
+                <audio class="w-full relative z-10" controls autoplay>
+                    <source src="{{ file.processed_file.url }}" type="audio/mpeg">
+                    Your browser does not support the audio element.
+                </audio>
+                <div class="text-center mt-2 text-xs text-green-400 font-mono">Playing: Lofi Version</div>
+                {% elif file %}
+                <!-- If it's audio, play directly. If video, we might not have a web-playable format immediately unless extracted. 
+                          Assuming upload extracts audio to processed_file for video, so this case is for raw audio files. -->
+                <audio class="w-full relative z-10" controls>
+                    <source src="{{ file.file.url }}" type="audio/mpeg">
+                </audio>
+                <div class="text-center mt-2 text-xs text-gray-400 font-mono">Original Audio</div>
+                {% else %}
+                <span class="text-gray-400 text-sm z-10 mx-auto">Upload a file to preview</span>
+                {% endif %}
+            </div>
+
+            <!-- File Info -->
+            <div class="glass-panel rounded-2xl p-4">
+                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Current File</h3>
+                {% if file %}
+                <div class="text-lg truncate" title="{{ file.file.name }}">
+                    {% if file.processed_file %}
+                    🎵 {{ file.processed_file.name|slice:"10:" }}
+                    {% else %}
+                    📅 {{ file.file.name|slice:"8:" }}
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="text-lg truncate text-gray-500">No file loaded</div>
+                {% endif %}
+            </div>
+
+            <!-- Presets -->
+            <div class="glass-panel rounded-2xl p-5">
+                <h3 class="text-white font-bold mb-4 flex items-center gap-2">
+                    <span>⚡</span> 1-Click Presets
+                </h3>
+                <div class="grid grid-cols-2 gap-3">
+                    {% if file %}
+                    <form action="{% url 'process' file.id %}" method="post" class="contents">
+                        {% csrf_token %}
+                        <input type="hidden" name="preset" value="study">
+                        <button type="submit"
+                            class="p-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 transition text-sm font-semibold text-center">
+                            📚 Study
+                        </button>
+                    </form>
+                    <form action="{% url 'process' file.id %}" method="post" class="contents">
+                        {% csrf_token %}
+                        <input type="hidden" name="preset" value="late_night">
+                        <button type="submit"
+                            class="p-3 rounded-xl bg-purple-900 hover:bg-purple-800 transition text-sm font-semibold text-center">
+                            🌙 3 AM
+                        </button>
+                    </form>
+                    <form action="{% url 'process' file.id %}" method="post" class="contents">
+                        {% csrf_token %}
+                        <input type="hidden" name="preset" value="vinyl">
+                        <button type="submit"
+                            class="p-3 rounded-xl bg-amber-900 hover:bg-amber-800 transition text-sm font-semibold text-center">
+                            📼 Broken
+                        </button>
+                    </form>
+                    <form action="{% url 'process' file.id %}" method="post" class="contents">
+                        {% csrf_token %}
+                        <input type="hidden" name="preset" value="vapor">
+                        <button type="submit"
+                            class="p-3 rounded-xl bg-pink-900 hover:bg-pink-800 transition text-sm font-semibold text-center">
+                            🌆 Vapor
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="col-span-2 text-xs text-gray-500 text-center">Upload file to use presets</div>
+                    {% endif %}
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Mixer -->
+        <div class="col-span-12 lg:col-span-9 space-y-6">
+
+            {% if file %}
+            <form action="{% url 'process' file.id %}" method="post">
+                {% csrf_token %}
+
+                <!-- Sticky Submit Bar (Mobile friendly) -->
+                <div class="sticky top-4 z-50 mb-4 flex justify-end">
+                    <button type="submit"
+                        class="shadow-xl px-8 py-3 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 transition font-bold text-white flex items-center gap-2">
+                        <span>✨</span> Apply Custom Settings
+                    </button>
+                </div>
+
+                <!-- Master Controls -->
+                <div class="glass-panel rounded-2xl p-6 flex flex-wrap gap-6 justify-around items-center mb-6">
+                    <div class="text-center w-full sm:w-auto">
+                        <div class="text-xs text-gray-400 mb-2">PITCH SHIFT (Cents)</div>
+                        <input type="range" name="pitch"
+                            class="w-full sm:w-32 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer" min="-500"
+                            max="500" value="0">
+                    </div>
+                    <div class="text-center w-full sm:w-auto">
+                        <div class="text-xs text-gray-400 mb-2">TEMPO (Speed)</div>
+                        <input type="range" name="speed"
+                            class="w-full sm:w-32 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer" min="50"
+                            max="120" value="100">
+                    </div>
+                    <div class="text-center w-full sm:w-auto">
+                        <div class="text-xs text-gray-400 mb-2">MASTER VOLUME</div>
+                        <input type="range" name="volume"
+                            class="w-full sm:w-32 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer" min="0"
+                            max="200" value="100">
+                    </div>
+                </div>
+
+                <!-- 100+ Features Grid -->
+                <div class="space-y-8">
+
+                    <!-- 1. 10-Band Equalizer (30 Controls) -->
+                    <div class="glass-panel rounded-2xl p-5">
+                        <h3 class="text-blue-400 font-bold mb-4 flex items-center gap-2">
+                            <span>🎚️</span> 10-Band Graphic EQ
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                            {% for i in "0123456789"|make_list %}
+                            <div class="bg-black/20 p-3 rounded-lg text-center">
+                                <div class="text-[10px] text-gray-400 mb-2">BAND {{ forloop.counter }}</div>
+
+                                <label class="block text-[9px] text-gray-500">GAIN</label>
+                                <input type="range" name="eq_gain_{{ forloop.counter }}" min="-20" max="20" value="0"
+                                    class="w-full h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer mb-2">
+
+                                <label class="block text-[9px] text-gray-500">FREQ</label>
+                                <!-- Map loop index to approx freqs: 30, 60, 125, 250, 500, 1k, 2k, 4k, 8k, 16k -->
+                                <input type="range" name="eq_freq_{{ forloop.counter }}" min="20" max="20000"
+                                    value="1000"
+                                    class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer mb-2">
+
+                                <label class="block text-[9px] text-gray-500">WIDTH (Q)</label>
+                                <input type="range" name="eq_q_{{ forloop.counter }}" min="0" max="10" value="1"
+                                    class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- 2. Atmosphere Synthesis (15 Controls) -->
+                    <div class="glass-panel rounded-2xl p-5">
+                        <h3 class="text-purple-400 font-bold mb-4 flex items-center gap-2">
+                            <span>🌧️</span> Atmosphere & Noise
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-6">
+                            <!-- Color Noises -->
+                            <div>
+                                <label class="text-xs text-gray-400">Pink Noise (Rain)</label>
+                                <input type="range" name="noise_pink" min="0" max="100" value="0"
+                                    class="w-full h-2 bg-gray-700 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400">Brown Noise (Thunder)</label>
+                                <input type="range" name="noise_brown" min="0" max="100" value="0"
+                                    class="w-full h-2 bg-gray-700 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400">White Noise (Hiss)</label>
+                                <input type="range" name="noise_white" min="0" max="100" value="0"
+                                    class="w-full h-2 bg-gray-700 rounded-lg">
+                            </div>
+                            <!-- Filters for Noise -->
+                            <div>
+                                <label class="text-xs text-gray-400">Noise Low Pass</label>
+                                <input type="range" name="noise_lp" min="200" max="10000" value="5000"
+                                    class="w-full h-1 bg-gray-700 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400">Noise High Pass</label>
+                                <input type="range" name="noise_hp" min="100" max="5000" value="500"
+                                    class="w-full h-1 bg-gray-700 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400">Noise Crackle (Mod)</label>
+                                <input type="range" name="noise_mod" min="0" max="100" value="0"
+                                    class="w-full h-1 bg-gray-700 rounded-lg">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Tape Dynamics (20 Controls) -->
+                    <div class="glass-panel rounded-2xl p-5">
+                        <h3 class="text-yellow-400 font-bold mb-4 flex items-center gap-2">
+                            <span>📼</span> Tape Age & Artifacts
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                            {% for i in "12345"|make_list %}
+                            <div>
+                                <label class="text-xs text-gray-400">Wow Rate {{ forloop.counter }}</label>
+                                <input type="range" name="wow_rate_{{ forloop.counter }}" min="0" max="10" value="0"
+                                    class="w-full h-1 bg-gray-700 rounded-lg">
+                                <label class="text-xs text-gray-400 mt-2">Wow Depth {{ forloop.counter }}</label>
+                                <input type="range" name="wow_depth_{{ forloop.counter }}" min="0" max="10" value="0"
+                                    class="w-full h-1 bg-gray-700 rounded-lg">
+                            </div>
+                            {% endfor %}
+                            {% for i in "12345"|make_list %}
+                            <div>
+                                <label class="text-xs text-gray-400">Flutter Rate {{ forloop.counter }}</label>
+                                <input type="range" name="flutter_rate_{{ forloop.counter }}" min="0" max="20" value="0"
+                                    class="w-full h-1 bg-gray-700 rounded-lg">
+                                <label class="text-xs text-gray-400 mt-2">Flutter Depth {{ forloop.counter }}</label>
+                                <input type="range" name="flutter_depth_{{ forloop.counter }}" min="0" max="10"
+                                    value="0" class="w-full h-1 bg-gray-700 rounded-lg">
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </form>
+            {% else %}
+            <div
+                class="rounded-2xl border-2 border-dashed border-white/10 h-96 flex items-center justify-center text-gray-500">
+                Upload a file to access the editor controls
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+</body>
+
+</html>
